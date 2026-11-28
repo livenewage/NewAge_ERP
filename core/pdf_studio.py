@@ -621,13 +621,25 @@ def generate_newage_payment_invoice_pdf(bill_dict):
         s = s.replace("\u2014", " - ").replace("\u2013", " - ").replace("\u20b9", "Rs. ")
         return s.encode("latin-1", "replace").decode("latin-1")
 
-    def draw_box_text(text_val, x_mm, y_mm, w_mm, max_h_mm, font_pt=7.6, bold=False, align="L", line_h=3.8, tag="fld"):
+    def draw_box_text(
+        text_val,
+        x_mm,
+        y_mm,
+        w_mm,
+        max_h_mm,
+        font_pt=7.6,
+        bold=False,
+        align="L",
+        line_h=3.8,
+        tag="fld",
+        center_vertically=False,
+    ):
         raw = str(text_val or "").strip()
         if not raw:
             return 0.0
         if _has_non_latin(raw) and (bold_mal or body_mal):
             px_w = max(80, int(w_mm * 11.81))
-            px_sz = max(16, int(font_pt * 3.6))
+            px_sz = max(16, int(font_pt * 3.5))
             pil_txt = _render_unicode_text_image(
                 raw,
                 width_px=px_w,
@@ -635,24 +647,31 @@ def generate_newage_payment_invoice_pdf(bill_dict):
                 font_size_px=px_sz,
                 text_color=(15, 23, 42),
                 bg_color=(255, 255, 255),
-                line_spacing=1.25,
+                line_spacing=1.2,
                 max_lines=max(1, int(max_h_mm / max(2.5, line_h))),
                 align="center" if align == "C" else ("right" if align == "R" else "left"),
                 font_weight=700 if bold else 500,
             )
             if pil_txt is not None:
-                return _embed_pil_in_pdf(pdf, pil_txt, x_mm, y_mm, w_mm, tag=tag)
+                est_h = w_mm * (pil_txt.height / float(max(1, pil_txt.width)))
+                adj_y = y_mm
+                if center_vertically and est_h < max_h_mm:
+                    adj_y = y_mm + (max_h_mm - est_h) / 2.0
+                return _embed_pil_in_pdf(pdf, pil_txt, x_mm, adj_y, w_mm, tag=tag)
 
         pdf.set_font("Helvetica", "B" if bold else "", font_pt)
         pdf.set_text_color(15, 23, 42)
         lines = _wrap_lines_by_width(pdf, safe_ascii(raw), w_mm)
         max_l = max(1, int(max_h_mm / max(2.5, line_h)))
-        used_y = y_mm
-        for ln in lines[:max_l]:
+        shown = lines[:max_l]
+        block_h = len(shown) * line_h
+        used_y = y_mm + ((max_h_mm - block_h) / 2.0) if (center_vertically and block_h < max_h_mm) else y_mm
+        start_y_used = used_y
+        for ln in shown:
             pdf.set_xy(x_mm, used_y)
             pdf.cell(w_mm, line_h, ln, align=align, ln=0)
             used_y += line_h
-        return used_y - y_mm
+        return (used_y - start_y_used) if not center_vertically else min(max_h_mm, block_h)
 
     # 1. Header Masthead (y: 8 to 24)
     logo_file = find_newage_logo_file()
@@ -699,7 +718,7 @@ def generate_newage_payment_invoice_pdf(bill_dict):
         "Email: advtnewage@gmail.com  |  Phone: 0484 3135566",
     ]
     ay = 8.0
-    for idx_a, aln in enumerate(addr_lines):
+    for aln in addr_lines:
         pdf.set_xy(98.0, ay)
         pdf.set_font("Helvetica", "", 7.3)
         pdf.set_text_color(30, 41, 59)
@@ -740,14 +759,39 @@ def generate_newage_payment_invoice_pdf(bill_dict):
     to_gst = safe_ascii(bill_dict.get("client_gstin") or "")
 
     cur_ty = y_top + 6.0
-    cur_ty += max(4.2, draw_box_text(to_title, left_x + 2.0, cur_ty, left_box_w - 4.0, 8.5, font_pt=8.2, bold=True, line_h=4.0, tag="inv_to"))
-    if to_gst:
-        pdf.set_xy(left_x + 2.0, cur_ty + 0.5)
+    max_to_bottom = y_top + box_h - 1.5
+    used_title = draw_box_text(
+        to_title,
+        left_x + 2.0,
+        cur_ty,
+        left_box_w - 4.0,
+        min(8.5, max(3.5, max_to_bottom - cur_ty)),
+        font_pt=8.0,
+        bold=True,
+        line_h=3.8,
+        tag="inv_to",
+    )
+    cur_ty += max(4.2, min(8.5, used_title + 0.8))
+
+    if to_gst and cur_ty + 4.0 <= max_to_bottom:
+        pdf.set_xy(left_x + 2.0, cur_ty)
         pdf.set_font("Helvetica", "", 7.4)
+        pdf.set_text_color(15, 23, 42)
         pdf.cell(left_box_w - 4.0, 3.8, f"GSTIN: {to_gst}", align="L", ln=0)
-        cur_ty += 4.3
-    if to_addr:
-        draw_box_text(f"Address: {to_addr}", left_x + 2.0, cur_ty + 0.5, left_box_w - 4.0, 18.0, font_pt=7.3, bold=False, line_h=3.6, tag="inv_addr")
+        cur_ty += 4.2
+
+    if to_addr and cur_ty + 3.5 <= max_to_bottom:
+        draw_box_text(
+            f"Address: {to_addr}",
+            left_x + 2.0,
+            cur_ty,
+            left_box_w - 4.0,
+            max(3.5, max_to_bottom - cur_ty),
+            font_pt=7.3,
+            bold=False,
+            line_h=3.6,
+            tag="inv_addr",
+        )
 
     right_x0 = left_x + left_box_w + 2.0
     label_w = 22.0
@@ -759,19 +803,32 @@ def generate_newage_payment_invoice_pdf(bill_dict):
         ("Advertiser:", str(bill_dict.get("advertiser") or bill_dict.get("client_name") or "")[:36], True),
         ("Caption:", str(bill_dict.get("caption") or bill_dict.get("description") or "")[:40], True),
     ]
+    row_step_r = 7.2
+    cell_h_r = 6.6
     ry = y_top + 1.5
     for idx_r, (lbl, rval, allow_u) in enumerate(right_rows):
         pdf.set_xy(right_x0, ry)
         pdf.set_font("Helvetica", "B", 7.4)
         pdf.set_text_color(15, 23, 42)
-        pdf.cell(label_w, 6.8, lbl, align="L", ln=0)
+        pdf.cell(label_w, cell_h_r, lbl, align="L", ln=0)
         if allow_u and _has_non_latin(rval):
-            draw_box_text(rval, right_x0 + label_w, ry + 0.5, val_w, 6.0, font_pt=7.2, bold=False, line_h=3.5, tag=f"inv_r_{idx_r}")
+            draw_box_text(
+                rval,
+                right_x0 + label_w,
+                ry,
+                val_w,
+                cell_h_r,
+                font_pt=7.2,
+                bold=False,
+                line_h=3.4,
+                tag=f"inv_r_{idx_r}",
+                center_vertically=True,
+            )
         else:
             pdf.set_xy(right_x0 + label_w, ry)
             pdf.set_font("Helvetica", "", 7.4)
-            pdf.cell(val_w, 6.8, safe_ascii(rval)[:34], align="L", ln=0)
-        ry += 7.2
+            pdf.cell(val_w, cell_h_r, safe_ascii(rval)[:34], align="L", ln=0)
+        ry += row_step_r
 
     # 4. 10-Column Item Table (Exact sum = 186.0mm)
     yt = y_top + box_h + 3.0
