@@ -841,10 +841,10 @@ def generate_newage_payment_invoice_pdf(bill_dict):
         ("Col", 11.0),
         ("Cm", 12.0),
         ("Space", 17.0),
-        ("Rate", 19.0),
-        ("Amount", 25.0),
-        ("Premium", 16.0),
-        ("Total", 21.0),
+        ("Rate", 20.0),
+        ("Amount", 26.0),
+        ("Premium", 17.0),
+        ("Total", 22.0),
     ]
     cx = left_x
     for title, w in cols:
@@ -868,10 +868,10 @@ def generate_newage_payment_invoice_pdf(bill_dict):
         (safe_ascii(bill_dict.get("cols") or "8"), 11.0, "C"),
         (safe_ascii(bill_dict.get("cms") or "50"), 12.0, "C"),
         (safe_ascii(bill_dict.get("space") or "400"), 17.0, "C"),
-        (safe_ascii(bill_dict.get("rate") or f"{base_amt:,.2f}"), 19.0, "R"),
-        (f"{base_amt:,.2f}", 25.0, "R"),
-        (f"{premium_amt:,.2f}", 16.0, "R"),
-        (f"{base_amt + premium_amt:,.2f}", 21.0, "R"),
+        (safe_ascii(bill_dict.get("rate") or f"{base_amt:,.2f}"), 20.0, "R"),
+        (f"{base_amt:,.2f}", 26.0, "R"),
+        (f"{premium_amt:,.2f}", 17.0, "R"),
+        (f"{base_amt + premium_amt:,.2f}", 22.0, "R"),
     ]
     cx = left_x
     pdf.set_font("Helvetica", "", 7.2)
