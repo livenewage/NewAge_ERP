@@ -6,7 +6,6 @@ env/
 backups/
 temp_uploads/
 settings.json
-config.py
 oauth_credentials.json
 token.json
 gdrive_credentials.json
