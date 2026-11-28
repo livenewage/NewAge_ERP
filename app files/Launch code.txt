@@ -1,0 +1,2 @@
+cd /d "D:\Newage Documents\NewAge_ERP"
+python -m streamlit run app.py

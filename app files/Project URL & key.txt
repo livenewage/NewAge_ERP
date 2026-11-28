@@ -1,0 +1,2 @@
+Project URL: https://slvragefbyigpztbcljt.supabase.co/rest/v1/
+API Key: sb_publishable_xIAeUZMSfnxWUMa2OUu8FA_URwE1pIm

@@ -1,0 +1,12 @@
+streamlit
+requests
+beautifulsoup4
+feedparser
+google-genai
+numpy
+python-dateutil
+psycopg2-binary
+supabase
+reportlab
+weasyprint
+pandas

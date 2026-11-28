@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+backups/
+temp_uploads/
+settings.json
+config.py
+oauth_credentials.json
+token.json
+gdrive_credentials.json
+app files/Google drive email & password.txt
