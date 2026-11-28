@@ -11,3 +11,4 @@ reportlab
 weasyprint
 pandas
 fpdf2
+PyMuPDF 
