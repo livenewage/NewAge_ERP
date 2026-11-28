@@ -10,3 +10,4 @@ supabase
 reportlab
 weasyprint
 pandas
+fpdf2
